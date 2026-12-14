@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ultimate Marvel Universe Watchlist</title>
+<meta name="claude:search" content="A numbered watch-order checklist of Marvel movies and shows across the Fox, Sony and MCU universes, grouped into collapsible phases. Tick off what you have watched and see a progress meter with percent complete; filter by universe or search by title. Clean light, neutral design.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#dcd9d1;--card:#fbfaf8;--line:#a8a498;--text:#1a1917;--mute:#57544c;--acc:#26251f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:48px 20px 20px;text-align:center}
+h1{margin:0;font-size:clamp(1.8rem,5vw,3rem);font-weight:800;letter-spacing:.01em}
+header p{color:var(--mute);margin:10px auto 0;max-width:620px}
+.prog{max-width:560px;margin:22px auto 0;text-align:left}
+.prog .row{display:flex;justify-content:space-between;font-size:.9rem;color:var(--mute);margin-bottom:6px}
+.prog .row b{color:var(--text)}
+.track{height:12px;background:#b9b5a9;border-radius:999px;overflow:hidden}
+.fill{height:100%;width:0;background:var(--acc);border-radius:999px;transition:width .25s}
+.bar{position:sticky;top:0;z-index:5;background:rgba(220,217,209,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.bar button,.bar input{font:inherit;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:5px 16px}
+.bar button{cursor:pointer}
+.bar button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bar input{min-width:200px}
+main{max-width:860px;margin:0 auto;padding:10px 16px 60px}
+details.phase{margin-top:22px}
+summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:2px solid var(--acc)}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▶";font-size:1.15rem;width:2rem;height:2rem;display:inline-flex;align-items:center;justify-content:center;background:var(--acc);color:var(--card);border-radius:8px;transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+summary h2{margin:0;font-size:1.25rem;flex:1}
+.pc{font-size:.85rem;color:var(--mute)}
+.group{margin:20px 0 4px;color:var(--mute);font-size:.75rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.item{display:grid;grid-template-columns:48px 1fr 28px;gap:12px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0}
+.item.done{background:#c6c2b8}
+.item.done .t{color:var(--mute);text-decoration:line-through}
+.num{font-size:1.4rem;font-weight:800;color:var(--acc);text-align:center;line-height:1.3}
+.num.un{color:#8b877d}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.t{font-weight:700;font-size:1.05rem}
+.tag{border-radius:6px;padding:0 8px;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#fff}
+.tag.MCU{background:#1f1e1a}.tag.Fox{background:#4d6a8c}.tag.Sony{background:#8c6d3f}
+.sub{margin-top:2px;font-size:.85rem;color:var(--mute)}
+.note{margin-top:6px;color:#33312c;font-size:.92rem}
+.item.bonus{border-style:dashed}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc);cursor:pointer;margin:2px 0 0}
+.omit{margin-top:40px;padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--mute)}
+.omit h3{margin:0 0 6px;color:var(--text)}
+.hide{display:none!important}
+footer{text-align:center;color:var(--mute);font-size:.8rem;padding-bottom:40px}
+</style>
+<style>
+html{padding-top:44px!important;--hub-offset:44px}
+.site-nav{--sn-bg:#FFFFFF;--sn-ink:#17202A;--sn-muted:#566271;--sn-line:#D5DBE2;--sn-accent:#2550C0;
+  position:absolute;top:0;left:0;right:0;z-index:2147482000;height:44px;box-sizing:border-box;margin:0;padding:0;background:var(--sn-bg);border-bottom:1px solid var(--sn-line);
+  font-family:"JetBrains Mono",Consolas,monospace;font-size:.8rem;font-weight:400;letter-spacing:.04em;line-height:1;text-align:left}
+@media (prefers-color-scheme: dark){html:not([data-theme="light"]) .site-nav{--sn-bg:#18202A;--sn-ink:#E5EAF0;--sn-muted:#9AA6B3;--sn-line:#2B3644;--sn-accent:#8AA8FF}}
+html[data-theme="dark"] .site-nav{--sn-bg:#18202A;--sn-ink:#E5EAF0;--sn-muted:#9AA6B3;--sn-line:#2B3644;--sn-accent:#8AA8FF}
+.site-nav .site-in{display:flex;align-items:center;gap:20px;width:100%;max-width:1240px;height:100%;box-sizing:border-box;margin:0 auto;padding:0 16px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none}
+.site-nav .site-in::-webkit-scrollbar{display:none}
+.site-nav a{flex:none;color:var(--sn-muted);text-decoration:none;padding:6px 2px;border-bottom:2px solid transparent}
+.site-nav a:hover{color:var(--sn-ink)}
+.site-nav a[aria-current="page"]{color:var(--sn-ink);border-bottom-color:var(--sn-accent)}
+.site-nav .site-brand{font-weight:600;color:var(--sn-ink);text-transform:uppercase;letter-spacing:.08em}
+.site-nav .site-links{display:flex;gap:18px;margin-left:auto}
+.site-nav a:focus-visible{outline:3px solid var(--sn-accent);outline-offset:-3px}
+@media print{.site-nav{display:none}html{padding-top:0!important}}
+</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cpath d=%27M12 3h8M13 3v9L6 26a2 2 0 0 0 2 3h16a2 2 0 0 0 2-3l-7-14V3%27 fill=%27none%27 stroke=%27%232550C0%27 stroke-width=%272.5%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M9 21h14l3 5a2 2 0 0 1-2 3H8a2 2 0 0 1-2-3z%27 fill=%27%232550C0%27/%3E%3C/svg%3E">
+</head>
+<body>
+<nav class="site-nav" aria-label="Site"><div class="site-in"><a class="site-brand" href="/">The Hub</a><span class="site-links"><a href="/ap-biology">AP Biology</a><a href="/chemistry">Chemistry</a><a href="/small-to-big">Small to Big</a><a href="/seater">Seater</a><a href="/marvel" aria-current="page">Marvel</a><a href="/systematic-theology">Theology</a></span></div></nav>
+
+<header>
+<h1>Ultimate Marvel Universe Watchlist</h1>
+<p>Watch in this order. Numbered entries are required viewing (Loki's two seasons count as one); dashed entries (—) are optional shows, clips and extras to watch at that point.</p>
+<div class="prog"><div class="row"><span><b id="pn">0</b> of <b id="pt">0</b> required watched</span><b id="pp">0%</b></div><div class="track"><div class="fill" id="pf"></div></div></div>
+</header>
+<div class="bar" id="bar"></div>
+<main id="main"></main>
+<footer>Fox · Sony · MCU</footer>
+<script>
+const P=[
+["Phase 0 — Before the MCU",null,[
+[1,"X-Men",2000,"Fox","Movie"],
+[1,"Spider-Man",2002,"Sony","Movie"],
+[1,"X2: X-Men United",2003,"Fox","Movie"],
+[1,"Daredevil",2003,"Fox","Movie"],
+[1,"Spider-Man 2",2004,"Sony","Movie"],
+[1,"Fantastic Four",2005,"Fox","Movie"],
+[1,"X3: The Last Stand",2006,"Fox","Movie"],
+[1,"Spider-Man 3",2007,"Sony","Movie"],
+[1,"Fantastic Four: Rise of the Silver Surfer",2007,"Fox","Movie"]]],
+["Phase 1",null,[
+[1,"Iron Man",2008,"MCU","Movie"],
+[1,"The Incredible Hulk",2008,"MCU","Movie"],
+[1,"X-Men Origins: Wolverine (parts)",2009,"Fox","Movie"],
+[1,"Iron Man 2",2010,"MCU","Movie"],
+[1,"Thor",2011,"MCU","Movie"],
+[1,"Captain America: The First Avenger",2011,"MCU","Movie"],
+[1,"X-Men: First Class",2011,"Fox","Movie"],
+[1,"The Avengers",2012,"MCU","Movie"],
+[1,"The Amazing Spider-Man",2012,"Sony","Movie"]]],
+["Phase 2",null,[
+[1,"Iron Man 3",2013,"MCU","Movie"],
+[1,"All Hail the King",2013,"MCU","Short Film"],
+[1,"Thor: The Dark World",2013,"MCU","Movie"],
+[null,"The Wolverine",2013,"Fox","Movie"],
+[1,"X-Men: Days of Future Past",2014,"Fox","Movie"],
+[1,"Captain America: The Winter Soldier",2014,"MCU","Movie"],
+[1,"The Amazing Spider-Man 2",2014,"Sony","Movie"],
+[1,"Guardians of the Galaxy",2014,"MCU","Movie"],
+[1,"Fan4stic",2015,"Fox","Movie"],
+[1,"Avengers: Age of Ultron",2015,"MCU","Movie"],
+[1,"Ant-Man",2015,"MCU","Movie"],
+[null,"Daredevil Season 1",null,"Fox","TV Show"]]],
+["Phase 3",null,[
+[1,"Deadpool",2016,"Fox","Movie"],
+[1,"Captain America: Civil War",2016,"MCU","Movie"],
+[1,"Doctor Strange",2016,"MCU","Movie"],
+[1,"Guardians of the Galaxy Vol. 2",2017,"MCU","Movie"],
+[1,"Spider-Man: Homecoming",2017,"MCU","Movie"],
+[1,"Thor: Ragnarok",2017,"MCU","Movie"],
+[1,"Logan",2017,"Fox","Movie"],
+[1,"Black Panther",2018,"MCU","Movie"],
+[1,"Avengers: Infinity War",2018,"MCU","Movie"],
+[1,"Ant-Man & the Wasp",2018,"MCU","Movie"],
+[1,"Deadpool 2",2018,"Fox","Movie"],
+[1,"Captain Marvel",2019,"MCU","Movie"],
+[1,"Avengers: Endgame",2019,"MCU","Movie"],
+[1,"Spider-Man: Far From Home",2019,"MCU","Movie"]]],
+["Phases 4–6",null,[
+["g","Multiverse"],
+[1,"Spider-Man: No Way Home",2021,"MCU","Movie","Directly continues Far From Home"],
+[1,"Spider-Man: Into the Spider-Verse",2018,"Sony","Movie","Essential multiverse movie from Sony"],
+[1,"Spider-Man: Across the Spider-Verse",2023,"Sony","Movie","Essential multiverse movie from Sony"],
+[null,"WandaVision",2020,"MCU","TV Show","Continues Wanda's arc, leads into Multiverse of Madness"],
+[1,"Doctor Strange in the Multiverse of Madness",2022,"MCU","Movie","Completes Wanda's arc and bridges the Fox universe into the MCU"],
+["g","Multiverse — Time Variance Authority (TVA)"],
+["a","Loki Season 1",2021,"MCU","TV Show","Introduces the multiverse & the TVA"],
+[1,"Ant-Man & the Wasp: Quantumania",2023,"MCU","Movie","Kang the Conqueror arc"],
+["b","Loki Season 2",2023,"MCU","TV Show","The end of Loki's arc"],
+[1,"Deadpool & Wolverine",2024,"MCU","Movie","Essential multiverse movie from Fox"],
+["g","New Avengers — Part 1"],
+[1,"Black Widow",2020,"MCU","Movie","Introduces Yelena & Red Guardian; takes place between Civil War & Infinity War"],
+[null,"Hawkeye",2022,"MCU","TV Show","Introduces Kate Bishop"],
+[null,"Ms. Marvel",2022,"MCU","TV Show","Introduces Kamala Khan"],
+[1,"The Marvels",2023,"MCU","Movie","Post-credit scene essential"],
+["g","One-Offs"],
+[1,"Shang-Chi & the Legend of the Ten Rings",2021,"MCU","Movie","Introduces Shang-Chi"],
+[null,"Thor: Love & Thunder",2022,"MCU","Movie","Thor parts ways with the Guardians, Jane returns, Thor's daughter"],
+[1,"Black Panther: Wakanda Forever",2022,"MCU","Movie","Addresses T'Challa's death, Shuri's rise, Namor the Submariner"],
+[1,"Guardians of the Galaxy Vol. 3",2023,"MCU","Movie","End of the Guardians arc"],
+["g","New Avengers — Part 2"],
+[null,"The Falcon and the Winter Soldier",2021,"MCU","TV Show","Introduces U.S. Agent"],
+[null,"Eternals",2021,"MCU","Movie","Introduces the Celestials"],
+[1,"Captain America: Brave New World",2025,"MCU","Movie","Continues Sam Wilson's arc"],
+[1,"Thunderbolts*",2025,"MCU","Movie"],
+[1,"Fantastic Four: First Steps",2025,"MCU","Movie","Essential for Avengers: Doomsday"],
+[1,"Spider-Man: Brand New Day",2026,"MCU","Movie","Essential Spider-Man film that plants the seeds for the next phase in the MCU"],
+[null,"Comic-Con: Avengers: Doomsday Reveal",2024,"MCU","Clip","Major reveal for Avengers: Doomsday"]]]
+];
+
+const main=document.getElementById('main'),bar=document.getElementById('bar');
+let store={};try{store=JSON.parse(localStorage.getItem('mcu-watched')||'{}')}catch(e){}
+function save(){try{localStorage.setItem('mcu-watched',JSON.stringify(store))}catch(e){}}
+let html='',n=0,id=0,req=0;
+P.forEach(([name,_,items])=>{
+  html+=`<details class="phase" open><summary><h2>${name}</h2><span class="pc"></span></summary>`;
+  items.forEach(i=>{
+    if(i[0]==='g'){html+=`<div class="group">${i[1]}</div>`;return}
+    const [k,t,y,u,m,note]=i;
+    let label='—',r=false;
+    if(k===1||k==='a'){n++;label=n+(k==='a'?'a':'');r=true}
+    else if(k==='b'){label=n+'b';r=true}
+    if(r&&k!=='b')req++;
+    const key=t+'|'+(y||'');
+    html+=`<div class="item${r?' req':' bonus'}" data-n="${r?label.replace('b','').replace('a',''):''}" data-u="${u}" data-k="${key.replace(/"/g,'&quot;')}">
+<div class="num${r?'':' un'}">${label}</div>
+<div><div class="top"><span class="t">${t}</span><span class="tag ${u}">${u}</span></div>
+<div class="sub">${y||'Year n/a'} · ${m}</div>
+${note?`<div class="note">${note}</div>`:''}</div>
+<input type="checkbox" aria-label="Watched ${t}"></div>`;
+  });
+  html+='</details>';
+});
+html+=`<div class="omit"><h3>Intentionally omitted</h3>Marvel's What If…? · Secret Invasion · Echo · Agatha All Along · Ironheart · Werewolf by Night · Moon Knight · She-Hulk</div>`;
+main.innerHTML=html;
+bar.innerHTML=['All','MCU','Fox','Sony'].map((u,i)=>`<button data-f="${u}" class="${i?'':'on'}">${u}</button>`).join('')+'<input id="q" placeholder="Search titles…">';
+function progress(){
+  const g={};
+  document.querySelectorAll('.item').forEach(e=>{const c=e.querySelector('input').checked;e.classList.toggle('done',c);if(e.dataset.n)g[e.dataset.n]=(g[e.dataset.n]===undefined?true:g[e.dataset.n])&&c});
+  const w=Object.values(g).filter(Boolean).length;
+  document.getElementById('pn').textContent=w;
+  document.getElementById('pt').textContent=req;
+  const p=Math.round(w/req*100);
+  document.getElementById('pp').textContent=p+'%';
+  document.getElementById('pf').style.width=p+'%';
+  document.querySelectorAll('.phase').forEach(s=>{
+    const ns=[...new Set([...s.querySelectorAll('.item.req')].map(e=>e.dataset.n))];
+    const d=ns.filter(x=>g[x]).length;
+    s.querySelector('.pc').textContent=ns.length?d+' / '+ns.length:'';
+  });
+}
+document.querySelectorAll('.item').forEach(e=>{
+  const c=e.querySelector('input');c.checked=!!store[e.dataset.k];
+  c.addEventListener('change',()=>{if(c.checked)store[e.dataset.k]=1;else delete store[e.dataset.k];save();progress()});
+});
+progress();
+let f='All';
+function apply(){
+  const q=document.getElementById('q').value.toLowerCase();
+  document.querySelectorAll('.item').forEach(e=>{
+    e.classList.toggle('hide',!((f==='All'||e.dataset.u===f)&&e.textContent.toLowerCase().includes(q)));
+  });
+  document.querySelectorAll('.phase').forEach(s=>s.classList.toggle('hide',!s.querySelector('.item:not(.hide)')));
+  document.querySelectorAll('.group').forEach(g=>{let x=g.nextElementSibling,s=false;while(x&&x.classList.contains('item')){if(!x.classList.contains('hide'))s=true;x=x.nextElementSibling}g.classList.toggle('hide',!s)});
+}
+bar.addEventListener('click',e=>{if(e.target.dataset.f){f=e.target.dataset.f;bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===e.target));apply()}});
+document.getElementById('q').addEventListener('input',apply);
+</script>
+</body>
+</html>

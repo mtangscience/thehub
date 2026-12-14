@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heat Flow Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+/* Layout: lab bench. Controls | Earth cross-section (sized to the screen) | what's happening + temperature chain.
+   Medium screens: Earth beside the two side panels; small screens: one column. */
+:root{
+  --bg:#F2F4F6; --surface:#FFFFFF; --field:#FBFCFD; --ink:#17202A; --muted:#4F5B68; --line:#C9D1DA;
+  --accent:#2550C0; --accent-ink:#FFFFFF; --info-bg:#EEF1F5; --space:#CFE7F8;
+  --hot:#E0452B; --cold:#2F6FE4;
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",Consolas,"Courier New",monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10151B; --surface:#18202A; --field:#121920; --ink:#E5EAF0; --muted:#A3AFBC; --line:#2B3644;
+  --accent:#8AA8FF; --accent-ink:#0D1A33; --info-bg:#1D2631; --space:#8FB8D8;
+  --hot:#FF7A5E; --cold:#6FA0FF;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10151B; --surface:#18202A; --field:#121920; --ink:#E5EAF0; --muted:#A3AFBC; --line:#2B3644;
+  --accent:#8AA8FF; --accent-ink:#0D1A33; --info-bg:#1D2631; --space:#8FB8D8;
+  --hot:#FF7A5E; --cold:#6FA0FF;
+  color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+.wrap{max-width:1400px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+header.top{padding-block:10px 0}
+.eyebrow{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(1.7rem,4vw,2.3rem);line-height:1.05;margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:80ch}
+.main{display:grid;gap:14px;align-items:start;padding-block:8px 28px;
+  grid-template-columns:18.5rem minmax(0,1fr) 20rem;grid-template-areas:"ctrl stage info"}
+.stagecard{grid-area:stage} aside.ctrl{grid-area:ctrl} aside.info{grid-area:info}
+@media (max-width:1250px){.main{grid-template-columns:minmax(0,1fr) 21rem;grid-template-areas:"stage ctrl" "stage info"}}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "ctrl" "info"}}
+.stagecard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.stagewrap{display:flex;justify-content:center}
+#earth{display:block;border-radius:8px;background:var(--space);touch-action:none}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;font-size:.85rem;color:var(--muted);align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.tbar{display:inline-block;width:100px;height:10px;border-radius:5px;background:linear-gradient(90deg,#1C3487,#78AAE8,#F49884,#D43426,#780A0A)}
+.ln{display:inline-block;width:20px;height:3px;border-radius:2px}
+.statusbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;font-family:var(--f-mono);font-size:.82rem;color:var(--muted);min-height:1.3em}
+.statusbar b{color:var(--ink)}
+aside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 13px}
+.card h2{font-family:var(--f-display);font-weight:600;font-size:1.02rem;margin:0 0 8px}
+.card h2.sub2{margin:10px 0 6px;padding-top:10px;border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.row+.row{margin-top:8px}
+.btn{font:inherit;font-weight:700;font-size:.9rem;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);min-width:5.5rem}
+select{font:inherit;font-size:.9rem;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:6px;padding:5px 6px}
+.lbl{font-size:.86rem;font-weight:700;min-width:5rem}
+.why{font-size:.8rem;color:var(--muted);margin:2px 0 0}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{font:inherit;font-weight:700;font-size:.84rem;border:1.5px solid var(--line);background:var(--field);color:var(--ink);padding:4px 10px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+label.tog{display:flex;align-items:center;gap:6px;font-size:.9rem;font-weight:700;cursor:pointer}
+input[type=checkbox]{width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+input[type=range]{flex:1;min-width:110px;accent-color:var(--hot)}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.meter{background:var(--info-bg);border-radius:8px;padding:6px 8px}
+.meter .k{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.meter .v{font-family:var(--f-mono);font-weight:700;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.explain h3{font-family:var(--f-display);font-weight:800;font-size:1.05rem;margin:0 0 4px}
+.explain p{margin:0 0 4px;font-size:.85rem;line-height:1.42}
+.explain .tag{display:inline-block;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:1px 8px;border-radius:999px;background:var(--info-bg);color:var(--muted);margin-bottom:4px}
+.chain{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.chain li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:1px 8px;border-radius:6px;font-size:.85rem;color:#17202A;font-weight:700;line-height:1.35}
+.chain li span:last-child{font-family:var(--f-mono);font-size:.8rem}
+.chain li.arrow{display:block;text-align:center;font-size:.72rem;line-height:1.1;color:var(--muted);font-weight:700;padding:0;background:none}
+footer{border-top:1px solid var(--line);padding-block:14px 28px;color:var(--muted);font-size:.85rem}
+</style>
+<style>
+html{padding-top:44px!important;--hub-offset:44px}
+.site-nav{--sn-bg:#FFFFFF;--sn-ink:#17202A;--sn-muted:#566271;--sn-line:#D5DBE2;--sn-accent:#2550C0;
+  position:absolute;top:0;left:0;right:0;z-index:2147482000;height:44px;box-sizing:border-box;margin:0;padding:0;background:var(--sn-bg);border-bottom:1px solid var(--sn-line);
+  font-family:"JetBrains Mono",Consolas,monospace;font-size:.8rem;font-weight:400;letter-spacing:.04em;line-height:1;text-align:left}
+@media (prefers-color-scheme: dark){html:not([data-theme="light"]) .site-nav{--sn-bg:#18202A;--sn-ink:#E5EAF0;--sn-muted:#9AA6B3;--sn-line:#2B3644;--sn-accent:#8AA8FF}}
+html[data-theme="dark"] .site-nav{--sn-bg:#18202A;--sn-ink:#E5EAF0;--sn-muted:#9AA6B3;--sn-line:#2B3644;--sn-accent:#8AA8FF}
+.site-nav .site-in{display:flex;align-items:center;gap:20px;width:100%;max-width:1240px;height:100%;box-sizing:border-box;margin:0 auto;padding:0 16px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none}
+.site-nav .site-in::-webkit-scrollbar{display:none}
+.site-nav a{flex:none;color:var(--sn-muted);text-decoration:none;padding:6px 2px;border-bottom:2px solid transparent}
+.site-nav a:hover{color:var(--sn-ink)}
+.site-nav a[aria-current="page"]{color:var(--sn-ink);border-bottom-color:var(--sn-accent)}
+.site-nav .site-brand{font-weight:600;color:var(--sn-ink);text-transform:uppercase;letter-spacing:.08em}
+.site-nav .site-links{display:flex;gap:18px;margin-left:auto}
+.site-nav a:focus-visible{outline:3px solid var(--sn-accent);outline-offset:-3px}
+@media print{.site-nav{display:none}html{padding-top:0!important}}
+</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cpath d=%27M12 3h8M13 3v9L6 26a2 2 0 0 0 2 3h16a2 2 0 0 0 2-3l-7-14V3%27 fill=%27none%27 stroke=%27%232550C0%27 stroke-width=%272.5%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M9 21h14l3 5a2 2 0 0 1-2 3H8a2 2 0 0 1-2-3z%27 fill=%27%232550C0%27/%3E%3C/svg%3E">
+</head>
+<body>
+<nav class="site-nav" aria-label="Site"><div class="site-in"><a class="site-brand" href="/">The Hub</a><span class="site-links"><a href="/ap-biology">AP Biology</a><a href="/chemistry" aria-current="page">Chemistry</a><a href="/small-to-big">Small to Big</a><a href="/seater">Seater</a><a href="/marvel">Marvel</a><a href="/systematic-theology">Theology</a></span></div></nav>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">Unit 2 · Heat in the Earth System</p>
+    <h1>Heat Flow Lab</h1>
+    <p class="lede">Follow Earth's heat out from the hot core: conduction into the mantle, then convection in the mantle, which moves the plates.</p>
+  </div>
+</header>
+
+<div class="wrap main">
+  <section class="stagecard" aria-label="Earth cross-section">
+    <div class="legend" aria-hidden="true">
+      <span>Temperature: coldest <i class="tbar"></i> hottest (darker red = hotter)</span>    </div>
+    <div class="stagewrap" id="stagewrap"><canvas id="earth" tabindex="0" role="img" aria-label="Cross-section of Earth showing heat flow"></canvas></div>
+    <div class="statusbar" id="status"><span>Point at Earth to read temperatures and how heat moves there.</span></div>
+  </section>
+
+  <aside class="ctrl">
+    <section class="card" aria-labelledby="runT">
+      <h2 id="runT">Run the model</h2>
+      <div class="row">
+        <button type="button" class="btn primary" id="play">▶ Play</button>
+        <button type="button" class="btn" id="step" title="Move forward 5 million years">Step</button>
+        <button type="button" class="btn" id="reset">Reset</button>
+      </div>
+      <div class="row"><label for="speed" class="lbl">Speed</label>
+        <select id="speed"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select></div>
+      <div class="meters">
+        <div class="meter"><div class="k">Model time</div><div class="v" id="mTime">0 My</div></div>
+        <div class="meter"><div class="k">Plate speed</div><div class="v" id="mSpeed">0 cm/yr</div></div>
+      </div>
+
+      <h2 class="sub2" id="hT">Highlight</h2>
+      <div class="seg" role="group" aria-labelledby="hT" id="hiSeg">
+        <button type="button" data-h="all" aria-pressed="true">All</button>
+        <button type="button" data-h="conduction" aria-pressed="false">Conduction</button>
+        <button type="button" data-h="convection" aria-pressed="false">Convection</button>        <button type="button" data-h="plates" aria-pressed="false">Plates</button>
+      </div>
+
+      <h2 class="sub2" id="cT">Core heat</h2>
+      <div class="row"><input type="range" id="heat" min="0" max="150" value="100" step="10" aria-labelledby="cT" aria-valuetext="100 percent"><span class="lbl" id="heatVal" style="min-width:3.2rem;text-align:right">100%</span></div>
+      <p class="why">More heat from the core means a bigger temperature difference, so the mantle flows faster. Turn it to 0% and watch what happens.</p>
+      <div class="row" style="margin-top:8px">
+        <label class="tog"><input type="checkbox" id="showFlow" checked> Current arrows</label>
+        <label class="tog"><input type="checkbox" id="showLabels" checked> Labels</label>
+      </div>
+    </section>
+  </aside>
+
+  <aside class="info">
+    <section class="card explain" aria-labelledby="eT" aria-live="polite">
+      <h2 id="eT" class="sr-only">What's happening</h2>
+      <div id="explain"></div>
+    </section>
+    <section class="card" aria-labelledby="chT">
+      <h2 id="chT">Heat flows from hot to cold</h2>
+      <ul class="chain" id="chain">
+        <li style="background:#5C0808;color:#fff"><span>Inner core</span><span>≈ 5,400 °C</span></li>
+        <li class="arrow" aria-hidden="true">↓ conduction</li>
+        <li style="background:#C0281C;color:#fff"><span>Bottom of mantle</span><span>≈ 3,700 °C</span></li>
+        <li class="arrow" aria-hidden="true">↓ convection</li>
+        <li style="background:#F49884"><span>Top of mantle</span><span>≈ 1,300 °C</span></li>
+        <li class="arrow" aria-hidden="true">↓ conduction</li>
+        <li style="background:#A9CBF3"><span>Surface</span><span>≈ 15 °C</span></li>      </ul>
+      <p class="why" style="margin-top:6px"><b>Second law of thermodynamics:</b> heat flows on its own only from hotter to colder. As it flows, the energy spreads out. That spreading is an increase in <b>entropy</b>.</p>
+    </section>
+  </aside>
+</div>
+
+<footer><div class="wrap">Model notes: the crust and plates are drawn much thicker than real (they are only about 1% of Earth's radius) so you can see them. The mantle is solid rock that flows extremely slowly, a few centimeters per year. The convection cells are simplified into six equal loops; real mantle convection is messier, and sinking plates (slab pull) also help drive plate motion. Temperatures are approximate.</div></footer>
+<div class="sr-only" id="announce" aria-live="polite"></div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+// ---------- geometry (fractions of Earth's radius as drawn) ----------
+const R_IC=.19, R_CORE=.546, R_LITH=.90, R_EARTH=1;   // inner core, core-mantle boundary, base of plates, surface
+const NC=3;                       // 3 pairs of convection cells = 6 cells
+const TWO_PI=Math.PI*2;
+const EXPLAIN={
+  all:{tag:'Big picture',h:'Heat moves out from the core',p:['The very hot core’s heat moves outward: by <b>conduction</b> into the mantle, then by <b>convection</b> through the mantle. The convection currents move the <b>plates</b>. Pick a highlight to see each one.']},
+  conduction:{tag:'Conduction',h:'Heat passed particle to particle',p:['Where the hot core touches the mantle, fast-vibrating particles bump their neighbors and pass energy along. The material itself <b>doesn’t move</b>. Heat also conducts up through the rigid plates.']},
+  convection:{tag:'Convection',h:'Hot rock rises, cool rock sinks',p:['Heated rock (dark red) is <b>less dense</b> and rises. Under the crust it cools (turning blue). Cold, <b>dense</b> rock (dark blue) sinks. These loops are <b>convection currents</b>.','The mantle is <b>solid rock</b> (not magma) that flows like very stiff putty.']},  plates:{tag:'Plate motion',h:'The mantle moves the plates',p:['Above <b>rising</b> currents, plates pull <b>apart</b> and magma fills the gap (divergent). Above <b>sinking</b> currents they <b>collide</b>: one plate is <b>subducted</b> into the mantle and volcanoes form on the other (convergent).']}
+};
+
+// ---------- state ----------
+let playing=false,speed=1,heat=1,flowA=1,hi='all',showFlow=true,showLabels=true,simT=0;
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const condArrows=[],plates=[];let loopPhase=0;
+let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+
+// ---------- convection flow (stream function in the mantle ring) ----------
+// psi = A sin(n·th) sin(pi·s), s = 0 at the core, 1 at the base of the plates; th measured clockwise from the top
+const H=R_LITH-R_CORE;
+function vel(r,th){const s=(r-R_CORE)/H,ss=Math.sin(Math.PI*s),cs=Math.cos(Math.PI*s);
+  return [flowA*NC/r*Math.cos(NC*th)*ss, -flowA*Math.sin(NC*th)*Math.PI/H*cs]}   // [radial, along the ring]
+const BASE_SPEED=.012;   // drawn-radius units per second at 100% heat
+
+// ---------- convection loops drawn as moving arrows ----------
+// Each cell is a loop. Position along the loop f (0–1): 0 = middle of the rising side, .25 = top (under the crust),
+// .5 = middle of the sinking side, .75 = bottom (next to the core).
+const LOOP_SPEED=.045;   // loops per second at 100% heat
+function loopPoint(c,f,sc=1){const th0=(c+.5)*Math.PI/NC,rc=R_CORE+H*.5,ra=H*.34*sc,ta=Math.PI/NC*.34*sc,dir=c%2===0?1:-1;
+  const u=(dir>0?1.5*Math.PI:.5*Math.PI)+dir*f*TWO_PI,r=rc+ra*Math.cos(u);return [r,th0+ta*Math.sin(u)*rc/r]}
+// temperature (0 = coldest, 1 = hottest) along the loop: hot rising, cooling under the crust, coldest sinking, reheated by the core
+function loopTemp(f){f=((f%1)+1)%1;
+  const pts=[[0,.97],[.12,.9],[.3,.55],[.42,.2],[.5,.03],[.62,.05],[.75,.3],[.88,.85],[1,.97]];
+  for(let i=1;i<pts.length;i++)if(f<=pts[i][0]){const [a,ta]=pts[i-1],[b,tb]=pts[i];return ta+(tb-ta)*(f-a)/(b-a)}return .97}
+const heatScale=T=>Math.max(0,Math.min(1,T*Math.min(1,flowA)+.02));   // less core heat: everything cools
+// ---------- plates ----------
+// Boundaries sit at multiples of 60°: even ones are ridges (above rising currents), odd ones are trenches (above sinking currents).
+// Each plate moves away from its ridge. At every trench two plates meet: the one arriving from the left (dir +1)
+// subducts (dives into the mantle as a slab) and the one from the right (dir −1) rides over it.
+// Each plate is one continuous slab of ocean crust (with ocean water on top). On a subducting plate it tips down at the
+// trench and is pushed into the mantle under the continent: its end creeps deeper, then the deepest part breaks off,
+// keeps sinking and fades away (it heats up and becomes part of the mantle). Speckles ride along to show the motion.
+const R_SURF=.968;                                          // top of the plates (ocean water sits between here and R_EARTH)
+const RIDGE_GAP=.016,EDGE_GAP=.03,RM=(R_SURF+R_LITH)/2,TH=R_SURF-R_LITH;   // RM = middle of a plate, TH = its thickness
+const CONT=.48;                                             // width of the continent next to each trench (radians)
+const DIP=.72,SL_MIN=.12,SL_MAX=.24,SL_P=SL_MAX-SL_MIN,SINK=1.7;   // dip angle; slab length grows from SL_MIN to SL_MAX, then a piece breaks off
+// centre line of the sinking slab (relative to the trench): a short bend, then a straight dive. [r, th, distance]
+const SLAB=[[RM,0,0]];let SLAB_TOTAL=0;
+(function(){let x=0,y=RM;while(SLAB_TOTAL<SL_MAX+SL_P*SINK+.02){const q=Math.min(1,SLAB_TOTAL/.08),a=DIP*q*q*(3-2*q);
+  x+=Math.cos(a)*.004;y-=Math.sin(a)*.004;SLAB_TOTAL+=.004;SLAB.push([Math.hypot(x,y),Math.atan2(x,y),SLAB_TOTAL])}})();
+// the underside of the continent rests on top of the sinking plate: points along the slab's upper surface, [r, th] relative to the trench
+const CONT_FRONT=[];
+(function(){let x=0,y=RM,s=0;const off=TH/2+.003;while(true){const q=Math.min(1,s/.08),a=DIP*q*q*(3-2*q),px=x+Math.sin(a)*off,py=y+Math.cos(a)*off,r=Math.hypot(px,py);
+  if(r<R_LITH-.012)break;CONT_FRONT.push([r,Math.atan2(px,py)]);x+=Math.cos(a)*.004;y-=Math.sin(a)*.004;s+=.004}})();
+// position along a plate: d = distance travelled from the ridge -> [r, th]
+function plateRT(pl,d){
+  if(d<=pl.Ls||!pl.sub){d=Math.min(d,pl.Ls);return [RM,pl.dir>0?pl.a+RIDGE_GAP+d/RM:pl.b-RIDGE_GAP-d/RM]}
+  const s=Math.min(SLAB_TOTAL,d-pl.Ls);let i=1;while(i<SLAB.length-1&&SLAB[i][2]<s)i++;
+  const [r0,t0,c0]=SLAB[i-1],[r1,t1,c1]=SLAB[i],f=(s-c0)/((c1-c0)||1);return [r0+(r1-r0)*f,pl.b+t0+(t1-t0)*f]}
+function initPlates(){plates.length=0;
+  for(let k=0;k<2*NC;k++){const dir=k%2===0?1:-1,sub=dir>0;
+    const a=k*Math.PI/NC,b=(k+1)*Math.PI/NC;               // plate between boundary a and boundary b
+    const Ls=(b-a-RIDGE_GAP-(sub?0:EDGE_GAP))*RM,end=sub?Ls+SLAB_TOTAL:Ls;
+    const specks=[];for(let i=0;i<Math.round(end/.0055);i++)specks.push([rnd(),rnd()*2-1,rnd()*Math.PI]);   // [position, across, angle]
+    plates.push({a,b,dir,sub,Ls,end,specks,travel:0})}}
+function reset(){simT=0;seed=11;loopPhase=0;initPlates();condArrows.length=0;flowA=heat}
+
+// ---------- physics step ----------
+function step(dt){
+  simT+=dt;
+  flowA+=(heat-flowA)*Math.min(1,dt*.6);                  // the flow speeds up or slows down gradually
+  const A=flowA*BASE_SPEED;
+  loopPhase=(loopPhase+dt*LOOP_SPEED*flowA)%1;          // the convection arrows ride around their loops
+  // plates move from the ridge toward the trench at the speed of the mantle just below
+  plates.forEach(pl=>{const mid=(pl.a+pl.b)/2,[,ut]=vel(R_LITH-.01,mid),v=Math.abs(ut)*A/R_LITH*RM;
+    pl.travel=(pl.travel+v*dt)%pl.end});
+  // conduction arrows at the core-mantle boundary (more heat -> more of them)
+  if(rnd()<dt*14*heat)condArrows.push({th:rnd()*TWO_PI,age:0});
+  condArrows.forEach(a=>a.age+=dt);
+  while(condArrows.length&&condArrows[0].age>1.6)condArrows.shift();
+}
+
+// ---------- drawing ----------
+const cv=$('earth'),g=cv.getContext('2d');let SIDE=500,dpr=1,cx=0,cy=0,K=1;
+function size(){const wrap=$('stagewrap'),W=wrap.clientWidth,top=wrap.getBoundingClientRect().top+scrollY;
+  let side=W;if(W>520)side=Math.min(W,Math.max(360,innerHeight-top-56));
+  SIDE=side;dpr=window.devicePixelRatio||1;cv.style.width=cv.style.height=side+'px';cv.width=cv.height=Math.round(side*dpr);
+  cx=cy=side/2;K=side*(side<520?.37:.4);draw()}
+const P=(r,th)=>[cx+K*r*Math.sin(th),cy-K*r*Math.cos(th)];
+// temperature colors: dark blue (coldest) -> light blue -> light red -> red -> dark red (hottest). Darker red = hotter.
+const TSTOPS=[[0,[28,52,135]],[.3,[120,170,232]],[.55,[244,152,132]],[.8,[212,52,38]],[1,[120,10,10]]];
+const tRGB=T=>{T=Math.max(0,Math.min(1,T));for(let i=1;i<TSTOPS.length;i++)if(T<=TSTOPS[i][0]){const [t0,c0]=TSTOPS[i-1],[t1,c1]=TSTOPS[i],f=(T-t0)/(t1-t0);return c0.map((v,k)=>Math.round(v+(c1[k]-v)*f))}return TSTOPS[4][1]};
+const tColor=(T,a=1)=>`rgba(${tRGB(T).join(',')},${a})`;
+// mantle temperature (for the hover readout): hotter where rock rises, cooler where it sinks
+const fieldT=(r,th)=>{const s=(r-R_CORE)/H;return heatScale(Math.min(1,Math.max(0,.5+.42*Math.cos(NC*th)*(.45+.55*Math.sin(Math.PI*s))+.2*(.5-s))))};
+const dim=what=>hi==='all'||hi===what?1:.22;
+
+function draw(){
+  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,SIDE,SIDE);
+  // mantle: brown rock, with faint streaks that flow around the convection loops
+  g.beginPath();g.arc(cx,cy,K*R_LITH,0,TWO_PI);g.arc(cx,cy,K*R_CORE,0,TWO_PI,true);
+  const mg=g.createRadialGradient(cx,cy,K*R_CORE,cx,cy,K*R_LITH);mg.addColorStop(0,'#7A4A30');mg.addColorStop(1,'#8E6A4C');g.fillStyle=mg;g.fill();
+  g.save();g.beginPath();g.arc(cx,cy,K*R_LITH,0,TWO_PI);g.arc(cx,cy,K*R_CORE,0,TWO_PI,true);g.clip();drawMantleFlow();g.restore();
+  // convection currents: arrows that change color as they move around each loop
+  g.globalAlpha=dim('convection');
+  if(showFlow)drawConvection();
+  g.globalAlpha=1;
+  // plates (crust), including the slabs that sink into the mantle
+  g.globalAlpha=Math.max(dim('plates'),hi==='conduction'?1:0);
+  drawPlates();g.globalAlpha=1;
+  // core: the hottest part of Earth, so the darkest red
+  const cg=g.createRadialGradient(cx,cy,0,cx,cy,K*R_CORE);cg.addColorStop(0,'#3E0404');cg.addColorStop(R_IC/R_CORE,'#5C0808');cg.addColorStop(1,'#8E1410');
+  g.beginPath();g.arc(cx,cy,K*R_CORE,0,TWO_PI);g.fillStyle=cg;g.fill();
+  g.strokeStyle='rgba(255,200,190,.35)';g.lineWidth=1;g.beginPath();g.arc(cx,cy,K*R_IC,0,TWO_PI);g.stroke();
+  // conduction: short arrows carrying heat out of the core into the mantle
+  g.globalAlpha=dim('conduction');
+  condArrows.forEach(a=>{const t=a.age/1.6,r0=R_CORE-.035+t*.09;arrow(a.th,r0,r0+.055,tColor(heatScale(.9-t*.15),1-t*.8),true)});
+  g.globalAlpha=1;
+  if(showLabels)drawLabels();
+}
+function arrow(th,r0,r1,col,halo){const [x0,y0]=P(r0,th),[x1,y1]=P(r1,th),a=Math.atan2(y1-y0,x1-x0),h=Math.max(5,SIDE/105);
+  const shape=()=>{g.beginPath();g.moveTo(x0,y0);g.lineTo(x1-h*.6*Math.cos(a),y1-h*.6*Math.sin(a));g.stroke();g.beginPath();g.moveTo(x1,y1);g.lineTo(x1-h*Math.cos(a-.5),y1-h*Math.sin(a-.5));g.lineTo(x1-h*Math.cos(a+.5),y1-h*Math.sin(a+.5));g.closePath();g.fill()};
+  if(halo){g.strokeStyle=g.fillStyle='rgba(255,255,255,.75)';g.lineWidth=4.5;shape()}   // light outline so dark arrows show on the dark core
+  g.strokeStyle=col;g.fillStyle=col;g.lineWidth=2.5;shape()}
+const PLATE_COL=['#6F6252','#857257'],PLATE_EDGE='rgba(30,22,14,.55)';
+function plateArc(a0,a1){g.beginPath();g.arc(cx,cy,K*R_EARTH,a0-Math.PI/2,a1-Math.PI/2);g.arc(cx,cy,K*R_LITH,a1-Math.PI/2,a0-Math.PI/2,true);g.closePath()}
+const INK='#1E1A16',CRUST='#C9AE80',SPECK='rgba(110,86,52,.55)',CONT_COL='#A38F7B',CONT_SPECK='rgba(70,56,44,.5)',OCEAN='#7CC6F6';
+// polygon from [r, th] points
+const polyRT=pts=>{g.beginPath();pts.forEach(([r,th],i)=>{const [x,y]=P(r,th);if(i)g.lineTo(x,y);else g.moveTo(x,y)});g.closePath()};
+// outline of the continent beside the trench at thc: mountains on top, a steep front where the ocean plate dives under it
+function contShape(thc){const pts=[],x0=thc+.006,x1=thc+CONT;
+  for(let i=0;i<=60;i++){const u=i/60,th=x0+(x1-x0)*u;                     // mountain profile, highest near the trench
+    const h=u<.9?.012+.045*Math.pow(1-u,.7)*(.72+.18*Math.sin(u*26)+.1*Math.sin(u*61)):.012*(1-(u-.9)/.1);pts.push([R_EARTH+h-.012,th])}
+  pts.push([R_SURF,x1+.02],[R_LITH-.012,x1-.04]);                           // the back tapers down to the ocean floor
+  const fr=CONT_FRONT.map(([r,th])=>[r,thc+th]).reverse();                  // base, then up along the top of the sinking plate
+  pts.push([R_LITH-.012,fr[0][1]],...fr.filter(([r,th])=>th>thc+.004));
+  return pts.reverse()}
+function drawPlates(){
+  const base=g.globalAlpha,thick=K*TH;
+  // ocean water over the whole surface, with a wavy top
+  g.beginPath();for(let i=0;i<=360;i++){const th=i/360*TWO_PI,[x,y]=P(R_EARTH-(i%2?.012:0),th);if(i)g.lineTo(x,y);else g.moveTo(x,y)}
+  g.closePath();g.moveTo(cx+K*R_SURF,cy);g.arc(cx,cy,K*R_SURF,0,TWO_PI,true);g.fillStyle=OCEAN;g.fill('evenodd');
+  g.strokeStyle=INK;g.lineWidth=1.5;g.beginPath();for(let i=0;i<=360;i++){const th=i/360*TWO_PI,[x,y]=P(R_EARTH-(i%2?.012:0),th);if(i)g.lineTo(x,y);else g.moveTo(x,y)}g.stroke();
+  // divergent boundaries: hot rock wells up into the gap as the plates pull apart
+  for(let k=0;k<2*NC;k+=2){const th=k*Math.PI/NC;polyRT([[R_LITH-.01,th-RIDGE_GAP*1.6],[R_SURF,th-RIDGE_GAP*.7],[R_SURF,th+RIDGE_GAP*.7],[R_LITH-.01,th+RIDGE_GAP*1.6]]);
+    const mg=g.createRadialGradient(cx,cy,K*R_LITH,cx,cy,K*R_SURF);mg.addColorStop(0,'#B3261E');mg.addColorStop(1,'#FF8A3D');g.fillStyle=mg;g.fill()}
+  // each plate: one continuous slab with rounded ends; subducting plates first so they slide UNDER the continents
+  // a stretch of plate from d0 to d1 (rounded ends), with the speckles that are in it
+  const band=(pl,d0,d1,alpha)=>{if(d1-d0<.004||alpha<=0)return;g.globalAlpha=base*alpha;
+    const n=Math.ceil((d1-d0)/.008),c=[];for(let i=0;i<=n;i++){const [r,th]=plateRT(pl,d0+(d1-d0)*i/n);c.push(P(r,th))}
+    g.lineCap='round';g.lineJoin='round';
+    for(const [lw,col] of [[thick+3,INK],[thick,CRUST]]){g.strokeStyle=col;g.lineWidth=lw;g.beginPath();c.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()}
+    g.strokeStyle=SPECK;g.lineWidth=1.2;g.beginPath();const sl=Math.max(1.5,SIDE/300);
+    pl.specks.forEach(([u,off,an])=>{const d=(u*pl.end+pl.travel)%pl.end;if(d<d0||d>d1)return;
+      const [r,th]=plateRT(pl,d),[r2,th2]=plateRT(pl,Math.min(pl.end,d+.004)),[x,y]=P(r,th),[x2,y2]=P(r2,th2),a=Math.atan2(y2-y,x2-x);
+      const px=x-Math.sin(a)*off*thick*.36,py=y+Math.cos(a)*off*thick*.36;g.moveTo(px-Math.cos(an)*sl,py-Math.sin(an)*sl);g.lineTo(px+Math.cos(an)*sl,py+Math.sin(an)*sl)});
+    g.stroke();g.lineCap='butt';g.globalAlpha=base};
+  [...plates.filter(p=>p.sub),...plates.filter(p=>!p.sub)].forEach(pl=>{
+    if(!pl.sub)band(pl,TH/2,pl.end,1);
+    else{const ph=pl.travel%SL_P,f=ph/SL_P;                        // f: 0 just after a piece broke off, 1 just before the next one does
+      band(pl,TH/2,pl.Ls+SL_MIN+ph,1);                                // the plate, its end creeping deeper into the mantle
+      const c0=pl.Ls+SL_MIN+ph*SINK+.012;                             // the piece that broke off sinks faster, shrinks and fades away
+      band(pl,c0,c0+SL_P*(1-.45*f),Math.pow(1-f,1.3))}
+  });
+  g.lineJoin='miter';
+  // convergent boundaries: the continent on the overriding plate (the ocean plate dives under it)
+  for(let k=1;k<2*NC;k+=2){const thc=k*Math.PI/NC;polyRT(contShape(thc));g.fillStyle=CONT_COL;g.fill();g.strokeStyle=INK;g.lineWidth=1.8;g.stroke();
+    g.save();g.clip();g.strokeStyle=CONT_SPECK;g.lineWidth=1.2;g.beginPath();const sl=Math.max(1.5,SIDE/300);
+    for(let i=0;i<70;i++){const h1=Math.abs(Math.sin(i*12.9898+k)*43758.5)%1,h2=Math.abs(Math.sin(i*78.233+k)*12345.6)%1,h3=Math.abs(Math.sin(i*3.7+k))*3;
+      const [x,y]=P(R_LITH+(R_EARTH+.03-R_LITH)*h2,thc+.02+(CONT-.03)*h1);g.moveTo(x-Math.cos(h3)*sl,y-Math.sin(h3)*sl);g.lineTo(x+Math.cos(h3)*sl,y+Math.sin(h3)*sl)}
+    g.stroke();g.restore()}
+  g.globalAlpha=base;
+}
+// brown mantle texture: short streaks spread over nested copies of each loop, moving with the flow
+function drawMantleFlow(){
+  g.lineCap='round';g.lineWidth=Math.max(2,SIDE/170);
+  for(let c=0;c<2*NC;c++)[[.45,4],[.8,6],[1.1,8]].forEach(([sc,n],li)=>{
+    for(let j=0;j<n;j++){const f0=(loopPhase+j/n+li*.17)%1;
+      g.strokeStyle=(j+li)%2?'rgba(60,34,18,.24)':'rgba(200,160,120,.2)';g.beginPath();
+      for(let i=0;i<=4;i++){const [r,th]=loopPoint(c,f0+i*.012,sc),[x,y]=P(r,th);if(i)g.lineTo(x,y);else g.moveTo(x,y)}g.stroke()}});
+  g.lineCap='butt';
+}
+function drawConvection(){
+  const NARR=5,LEN=.075,w=2.5,h=Math.max(5,SIDE/105)*1.15;g.lineCap='round';g.lineJoin='round';   // same weight as the conduction arrows
+  for(let c=0;c<2*NC;c++){
+    // faint guide line for the whole loop
+    g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=1.2;g.beginPath();
+    for(let i=0;i<=48;i++){const [r,th]=loopPoint(c,i/48),[x,y]=P(r,th);if(i)g.lineTo(x,y);else g.moveTo(x,y)}g.stroke();
+    // moving arrows, each colored by the temperature where it is in the loop
+    for(let k=0;k<NARR;k++){const f=(loopPhase+k/NARR)%1,col=tColor(heatScale(loopTemp(f)));
+      const pts=[];for(let i=0;i<=8;i++){const [r,th]=loopPoint(c,f-LEN+LEN*i/8);pts.push(P(r,th))}
+      const [xa,ya]=pts[pts.length-2],[xb,yb]=pts[pts.length-1],a=Math.atan2(yb-ya,xb-xa);
+      const [tx,ty]=[xb+Math.cos(a)*h*.55,yb+Math.sin(a)*h*.55];
+      for(const [lw,cs] of [[w+2,'rgba(255,255,255,.7)'],[w,col]]){   // light outline, then the colored body
+        g.strokeStyle=cs;g.fillStyle=cs;g.lineWidth=lw;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+        const e=lw>w?1.25:0;g.beginPath();g.moveTo(tx+Math.cos(a)*e,ty+Math.sin(a)*e);g.lineTo(xb-Math.cos(a)*h*.2+Math.cos(a+Math.PI/2)*(h*.62+e),yb-Math.sin(a)*h*.2+Math.sin(a+Math.PI/2)*(h*.62+e));
+        g.lineTo(xb-Math.cos(a)*h*.2-Math.cos(a+Math.PI/2)*(h*.62+e),yb-Math.sin(a)*h*.2-Math.sin(a+Math.PI/2)*(h*.62+e));g.closePath();g.fill()}
+    }}
+  g.lineCap='butt';g.lineJoin='miter';
+}
+function drawLabels(){
+  const f=Math.max(11,SIDE/46);g.font=`700 ${f}px "Atkinson Hyperlegible",sans-serif`;g.textAlign='center';g.textBaseline='middle';
+  // pill(): a rounded label, kept inside the picture
+  const pill=(t,x,y,bg,fg)=>{const w=g.measureText(t).width+12;x=Math.max(w/2+3,Math.min(SIDE-w/2-3,x));g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(x-w/2,y-f*.75,w,f*1.5,f*.75):g.rect(x-w/2,y-f*.75,w,f*1.5);g.fill();g.fillStyle=fg;g.fillText(t,x,y)};
+  const show=w=>hi==='all'||hi===w;
+  pill('Core (hottest)',cx,cy-K*R_IC-f*1.1,'rgba(255,255,255,.85)','#5C0808');
+  if(show('convection'))pill('Mantle (solid rock, slowly flowing)',cx,cy+K*(R_CORE+H*.5),'rgba(20,20,30,.72)','#fff');
+  if(show('conduction'))pill('Conduction',...P(R_CORE-.1,Math.PI*.82),'rgba(255,255,255,.85)','#5C0808');
+  if(show('plates')){const [rx,ry]=P(R_EARTH+.1,0);pill('Divergent: plates move apart',rx,ry,'rgba(255,138,61,.92)','#2A1400');
+    const [tx,ty]=P(R_EARTH+.1,Math.PI/NC);pill('Convergent: plate subducts',tx,ty,'rgba(220,210,190,.92)','#2A2018')}  if(show('convection')&&!show('plates')){const [x,y]=P(R_LITH-.1,0);pill('Hot rock rises',x,y,'rgba(120,10,10,.92)','#fff');const [x2,y2]=P(R_LITH-.1,Math.PI/NC);pill('Cold, dense rock sinks',x2,y2,'rgba(28,52,135,.92)','#fff')}
+}
+
+// ---------- readouts ----------
+function meters(){
+  $('mTime').textContent=`${Math.round(simT*5)} My`;                 // 1 second of model = 5 million years
+  const cmyr=flowA*5;$('mSpeed').textContent=cmyr<.05?'0 cm/yr':`${cmyr.toFixed(1)} cm/yr`;
+}
+function explain(){const e=EXPLAIN[hi];$('explain').innerHTML=`<span class="tag">${e.tag}</span><h3>${e.h}</h3>${e.p.map(t=>`<p>${t}</p>`).join('')}`}
+
+// ---------- animation ----------
+let last=0,raf=0;
+function frame(ts){if(!playing)return;const dt=last?Math.min(.05,(ts-last)/1000):0;last=ts;const sub=Math.max(1,Math.round(speed*2));for(let i=0;i<sub;i++)step(dt*speed/sub);draw();meters();raf=requestAnimationFrame(frame)}
+function setPlaying(p){playing=p;$('play').textContent=p?'❚❚ Pause':'▶ Play';if(p){last=0;raf=requestAnimationFrame(frame)}else cancelAnimationFrame(raf)}
+$('play').onclick=()=>setPlaying(!playing);
+$('step').onclick=()=>{setPlaying(false);for(let i=0;i<20;i++)step(.05);draw();meters()};
+$('reset').onclick=()=>{setPlaying(false);reset();draw();meters()};
+$('speed').onchange=e=>speed=+e.target.value;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)setPlaying(false)});
+$('hiSeg').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;hi=b.dataset.h;document.querySelectorAll('#hiSeg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.h===hi));explain();draw();say(EXPLAIN[hi].h)};
+$('heat').oninput=e=>{heat=e.target.value/100;$('heatVal').textContent=e.target.value+'%';e.target.setAttribute('aria-valuetext',e.target.value+' percent');if(!playing)draw()};
+$('showFlow').onchange=e=>{showFlow=e.target.checked;draw()};
+$('showLabels').onchange=e=>{showLabels=e.target.checked;draw()};
+function say(t){const a=$('announce');a.textContent='';setTimeout(()=>a.textContent=t,40)}
+
+// pointing at the Earth: layer, temperature, how heat moves here
+cv.addEventListener('pointermove',e=>{const rc=cv.getBoundingClientRect(),x=e.clientX-rc.left-cx,y=cy-(e.clientY-rc.top),r=Math.hypot(x,y)/K,th=(Math.atan2(x,y)+TWO_PI)%TWO_PI;
+  let L,temp,how;
+  if(r>R_EARTH){$('status').innerHTML='<span>Point at Earth to read temperatures and how heat moves there.</span>';return}
+  else if(r>R_LITH){L='Crust / plate';const s=(R_EARTH-r)/(R_EARTH-R_LITH);temp=`about ${Math.round(15+s*1285).toLocaleString('en-US')} °C`;how='conduction up through solid rock'}
+  else if(r>R_CORE){const up=Math.cos(NC*th)>0;L=`Mantle (solid rock, ${up?'rising':'sinking'} here)`;temp=`about ${(Math.round((1300+fieldT(r,th)*2400)/50)*50).toLocaleString('en-US')} °C`;how='convection'}
+  else if(r>R_IC){L='Outer core (liquid iron)';temp='about 4,000–5,000 °C';how='conduction into the mantle at the core’s edge'}
+  else{L='Inner core (solid iron)';temp='about 5,400 °C';how='conduction'}
+  $('status').innerHTML=`<span><b>${L}</b></span><span>Temperature <b>${temp}</b></span><span>Heat moves by <b>${how}</b></span>`});
+cv.addEventListener('pointerleave',()=>$('status').innerHTML='<span>Point at Earth to read temperatures and how heat moves there.</span>');
+cv.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();setPlaying(!playing)}});
+
+// ---------- start ----------
+reset();explain();
+let rq=0;new ResizeObserver(()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(size)}).observe($('stagewrap'));
+window.addEventListener('resize',()=>requestAnimationFrame(size));
+for(let i=0;i<40;i++)step(.05);simT=0;   // settle the currents so the first picture already shows convection
+size();meters();
+})();
+</script>
+</body>
+</html>

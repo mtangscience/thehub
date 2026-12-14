@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earth's Interior Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+/* Layout: lab bench. Earth cross-section stage on the left (sized to fit the screen); controls, station data and
+   travel-time graph on the right, stacking under the stage on small screens. */
+:root{
+  --bg:#F2F4F6; --surface:#FFFFFF; --field:#FBFCFD; --ink:#17202A; --muted:#4F5B68; --line:#C9D1DA;
+  --accent:#2550C0; --accent-ink:#FFFFFF; --info-bg:#EEF1F5; --space:#0F1A2A;
+  --p:#2F6FE4; --pweak:#8FB3F2; --s:#E0452B;
+  --crust:#7A5A3A; --mantle1:#E0703A; --mantle2:#B8442A; --outer1:#F4B23C; --outer2:#E8902C; --inner1:#FFF1B8; --inner2:#F7D56A;
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",Consolas,"Courier New",monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10151B; --surface:#18202A; --field:#121920; --ink:#E5EAF0; --muted:#A3AFBC; --line:#2B3644;
+  --accent:#8AA8FF; --accent-ink:#0D1A33; --info-bg:#1D2631; --space:#070C14;
+  --p:#6FA0FF; --pweak:#3F5F99; --s:#FF7A5E;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10151B; --surface:#18202A; --field:#121920; --ink:#E5EAF0; --muted:#A3AFBC; --line:#2B3644;
+  --accent:#8AA8FF; --accent-ink:#0D1A33; --info-bg:#1D2631; --space:#070C14;
+  --p:#6FA0FF; --pweak:#3F5F99; --s:#FF7A5E;
+  color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+.wrap{max-width:1400px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+header.top{padding-block:10px 0}
+.eyebrow{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(1.7rem,4vw,2.3rem);line-height:1.05;margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:75ch}
+/* wide: controls | Earth | data.  medium: Earth beside controls and data.  narrow: one column */
+.main{display:grid;gap:14px;align-items:start;padding-block:8px 28px;
+  grid-template-columns:18.5rem minmax(0,1fr) 20rem;grid-template-areas:"ctrl stage data"}
+.stagecard{grid-area:stage} aside.ctrl{grid-area:ctrl} aside.data{grid-area:data}
+@media (max-width:1250px){.main{grid-template-columns:minmax(0,1fr) 21rem;grid-template-areas:"stage ctrl" "stage data"}}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "ctrl" "data"}}
+.stagecard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.stagewrap{display:flex;justify-content:center}
+#earth{display:block;border-radius:8px;background:var(--space);touch-action:none}
+.statusbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;font-family:var(--f-mono);font-size:.82rem;color:var(--muted);min-height:1.3em}
+.statusbar b{color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;font-size:.85rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.ln{display:inline-block;width:22px;height:3px;border-radius:2px}
+.tri{display:inline-block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:10px solid var(--muted)}
+aside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 13px}
+.card h2{font-family:var(--f-display);font-weight:600;font-size:1.02rem;margin:0 0 8px}
+.card h2.sub2{margin:12px 0 6px;padding-top:10px;border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.row+.row{margin-top:8px}
+.btn{font:inherit;font-weight:700;font-size:.9rem;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);min-width:5.5rem}
+.clock{font-family:var(--f-mono);font-size:.95rem;font-weight:700;margin-left:auto;font-variant-numeric:tabular-nums}
+select{font:inherit;font-size:.9rem;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:6px;padding:5px 6px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;padding:2px;background:var(--surface)}
+.seg button{font:inherit;font-weight:700;font-size:.86rem;border:0;background:none;color:var(--muted);padding:4px 11px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.lbl{font-size:.86rem;font-weight:700;min-width:5.6rem}
+.why{font-size:.8rem;color:var(--muted);margin:2px 0 0}
+label.tog{display:flex;align-items:center;gap:6px;font-size:.9rem;font-weight:700;cursor:pointer}
+input[type=checkbox]{width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+input[type=range]{flex:1;min-width:110px;accent-color:var(--accent)}
+table.st{width:100%;border-collapse:collapse;font-size:.84rem;font-variant-numeric:tabular-nums}
+table.st th{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;font-weight:700;padding:2px 4px;border-bottom:1px solid var(--line)}
+table.st td{padding:1px 4px;border-bottom:1px dashed var(--line);font-family:var(--f-mono);font-size:.8rem;line-height:1.35}
+td.none{color:var(--muted)}
+td.pv{color:var(--p);font-weight:700} td.pw{color:var(--p);opacity:.75} td.sv{color:var(--s);font-weight:700}
+#ttg{display:block;width:100%;height:auto}
+.shadowtxt{font-size:.82rem;line-height:1.4;margin:4px 0 0}
+aside.data .card h2.sub2{margin:8px 0 4px;padding-top:8px}
+footer{border-top:1px solid var(--line);padding-block:14px 28px;color:var(--muted);font-size:.85rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style>
+html{padding-top:44px!important;--hub-offset:44px}
+.site-nav{--sn-bg:#FFFFFF;--sn-ink:#17202A;--sn-muted:#566271;--sn-line:#D5DBE2;--sn-accent:#2550C0;
+  position:absolute;top:0;left:0;right:0;z-index:2147482000;height:44px;box-sizing:border-box;margin:0;padding:0;background:var(--sn-bg);border-bottom:1px solid var(--sn-line);
+  font-family:"JetBrains Mono",Consolas,monospace;font-size:.8rem;font-weight:400;letter-spacing:.04em;line-height:1;text-align:left}
+@media (prefers-color-scheme: dark){html:not([data-theme="light"]) .site-nav{--sn-bg:#18202A;--sn-ink:#E5EAF0;--sn-muted:#9AA6B3;--sn-line:#2B3644;--sn-accent:#8AA8FF}}
+html[data-theme="dark"] .site-nav{--sn-bg:#18202A;--sn-ink:#E5EAF0;--sn-muted:#9AA6B3;--sn-line:#2B3644;--sn-accent:#8AA8FF}
+.site-nav .site-in{display:flex;align-items:center;gap:20px;width:100%;max-width:1240px;height:100%;box-sizing:border-box;margin:0 auto;padding:0 16px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none}
+.site-nav .site-in::-webkit-scrollbar{display:none}
+.site-nav a{flex:none;color:var(--sn-muted);text-decoration:none;padding:6px 2px;border-bottom:2px solid transparent}
+.site-nav a:hover{color:var(--sn-ink)}
+.site-nav a[aria-current="page"]{color:var(--sn-ink);border-bottom-color:var(--sn-accent)}
+.site-nav .site-brand{font-weight:600;color:var(--sn-ink);text-transform:uppercase;letter-spacing:.08em}
+.site-nav .site-links{display:flex;gap:18px;margin-left:auto}
+.site-nav a:focus-visible{outline:3px solid var(--sn-accent);outline-offset:-3px}
+@media print{.site-nav{display:none}html{padding-top:0!important}}
+</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cpath d=%27M12 3h8M13 3v9L6 26a2 2 0 0 0 2 3h16a2 2 0 0 0 2-3l-7-14V3%27 fill=%27none%27 stroke=%27%232550C0%27 stroke-width=%272.5%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M9 21h14l3 5a2 2 0 0 1-2 3H8a2 2 0 0 1-2-3z%27 fill=%27%232550C0%27/%3E%3C/svg%3E">
+</head>
+<body>
+<nav class="site-nav" aria-label="Site"><div class="site-in"><a class="site-brand" href="/">The Hub</a><span class="site-links"><a href="/ap-biology">AP Biology</a><a href="/chemistry" aria-current="page">Chemistry</a><a href="/small-to-big">Small to Big</a><a href="/seater">Seater</a><a href="/marvel">Marvel</a><a href="/systematic-theology">Theology</a></span></div></nav>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">Unit 2 · Heat in the Earth System</p>
+    <h1>Earth's Interior Lab</h1>
+    <p class="lede">Nobody has drilled deeper than about 12 km. Set off an earthquake and use P waves, S waves, and their shadow zones to find out what is inside Earth.</p>
+  </div>
+</header>
+
+<div class="wrap main">
+  <section class="stagecard" aria-label="Earth cross-section">
+    <div class="legend" aria-hidden="true">
+      <span><i class="ln" style="background:var(--p)"></i>P wave</span>
+      <span><i class="ln" style="background:var(--pweak)"></i>Weak P (crossed the inner core)</span>
+      <span><i class="ln" style="background:var(--s)"></i>S wave</span>
+      <span><i class="tri"></i>Seismograph station</span>
+    </div>
+    <div class="stagewrap" id="stagewrap"><canvas id="earth" tabindex="0" role="img" aria-label="Cross-section of Earth"></canvas></div>
+    <div class="statusbar" id="status" aria-live="off"><span>Point at Earth to see what is inside.</span></div>
+  </section>
+
+  <aside class="ctrl">
+    <section class="card" aria-labelledby="runT">
+      <h2 id="runT">Earthquake</h2>
+      <div class="row">
+        <button type="button" class="btn primary" id="play">▶ Play</button>
+        <button type="button" class="btn" id="step" title="Move forward 1 minute">Step</button>
+        <button type="button" class="btn" id="reset">Reset</button>
+        <span class="clock" id="clock" aria-live="off">0:00</span>
+      </div>
+      <div class="row"><label for="speed" class="lbl">Speed</label>
+        <select id="speed"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select></div>
+      <div class="row"><label for="loc" class="lbl">Location</label><input type="range" id="loc" min="-180" max="180" value="0" step="5" aria-valuetext="Top of the Earth"></div>
+      <p class="why">The shadow zones move with the earthquake, so they are caused by what's inside Earth, not by the surface.</p>
+
+      <h2 class="sub2" id="condT">Conditions</h2>
+      <div class="row"><span class="lbl" id="wLbl">Waves</span>
+        <div class="seg" role="group" aria-labelledby="wLbl" id="waveSeg">
+          <button type="button" data-w="P" aria-pressed="false">P</button><button type="button" data-w="S" aria-pressed="false">S</button><button type="button" data-w="B" aria-pressed="true">Both</button></div></div>
+      <div class="row"><span class="lbl" id="cLbl">Outer core</span>
+        <div class="seg" role="group" aria-labelledby="cLbl" id="coreSeg">
+          <button type="button" data-c="liquid" aria-pressed="true">Liquid</button><button type="button" data-c="solid" aria-pressed="false">Solid (what if?)</button></div></div>
+      <p class="why" id="coreWhy">The real outer core is liquid iron and nickel. S waves can't travel through liquid.</p>
+      <div class="row">
+        <label class="tog"><input type="checkbox" id="showLayers" checked> Show layers</label>
+        <label class="tog"><input type="checkbox" id="showRays" checked> Ray paths</label>
+        <label class="tog"><input type="checkbox" id="showShadow"> Shadow zones</label>
+      </div>
+    </section>
+  </aside>
+
+  <aside class="data">
+    <section class="card" aria-labelledby="dataT">
+      <h2 id="dataT">Seismograph data</h2>
+      <table class="st" aria-describedby="dataNote">
+        <thead><tr><th scope="col">Distance</th><th scope="col">P arrives</th><th scope="col">S arrives</th></tr></thead>
+        <tbody id="stBody"></tbody>
+      </table>
+      <p class="why" id="dataNote">Distance = degrees around Earth from the quake. Times in min:sec.</p>
+      <h2 class="sub2">Travel-time graph</h2>
+      <canvas id="ttg" width="640" height="250" role="img" aria-label="Graph of wave arrival time against distance from the earthquake"></canvas>
+      <p class="shadowtxt" id="shadowTxt" aria-live="polite"></p>
+    </section>
+  </aside>
+</div>
+
+<footer><div class="wrap">Model: wave speeds for each layer are simplified from the PREM Earth model, and the waves are traced as rays that bend with depth and refract at each boundary (Snell's law). The crust is shown at true scale, so it is very thin. The earthquake starts 40 km deep. Waves that bounce off boundaries are not shown.</div></footer>
+<div class="sr-only" id="announce" aria-live="polite"></div>
+
+<script>
+(function(){
+const R=6371, MOHO=R-35, CMB=3480, ICB=1220, FOCUS=40;   // radii in km
+const LAYERS=[
+  {name:'Crust',top:0,bot:35,state:'solid rock'},
+  {name:'Mantle',top:35,bot:2890,state:'solid rock (it flows very slowly)'},
+  {name:'Outer core',top:2890,bot:5150,state:'liquid iron and nickel'},
+  {name:'Inner core',top:5150,bot:6371,state:'solid iron and nickel'}];
+const $=id=>document.getElementById(id);
+let coreSolid=false;
+
+// ---------- wave speeds (km/s), simplified from PREM ----------
+function layerOf(r){return r>MOHO?0:r>CMB?1:r>ICB?2:3}
+function vel(r,lay,type){
+  const z=R-r;
+  if(lay===0)return type==='P'?6.0:3.5;
+  if(lay===1){ // upper mantle, transition zone, lower mantle (PREM-like, without the small jumps)
+    if(type==='P')return z<220?8.1:z<410?8.1+(z-220)/190*.8:z<660?9.1+(z-410)/250*1.17:z<2740?10.75+(z-660)/2080*2.93:13.68+(z-2740)/150*.04;
+    return z<220?4.5:z<410?4.5+(z-220)/190*.27:z<660?4.93+(z-410)/250*.64:z<2740?5.94+(z-660)/2080*1.33:7.27;}
+  if(lay===2){ const f=(CMB-r)/(CMB-ICB); if(type==='P')return 8.0+2.3*f; return coreSolid?3.6+.4*f:0;}
+  const f=(ICB-r)/ICB; return type==='P'?11.0+.3*f:3.5+.2*f;
+}
+const BOUND=[MOHO,CMB,ICB];   // boundary between layer i and i+1 is BOUND[i]
+
+// ---------- ray tracing ----------
+// A ray starts at the focus (top of the picture), heading down and to the right at angle a from straight down.
+function trace(a,type){
+  let x=0,y=R-FOCUS,dx=Math.sin(a),dy=-Math.cos(a),t=0,lay=layerOf(y);
+  const pts=[x,y,0];let outer=false,inner=false,end='lost';const ds=12;
+  for(let n=0;n<5000;n++){
+    const r=Math.hypot(x,y),v=vel(r,lay,type);
+    const dv=(vel(r+1,lay,type)-vel(r-1,lay,type))/2,gx=dv*x/r,gy=dv*y/r,gd=gx*dx+gy*dy;
+    dx-=(gx-gd*dx)/v*ds;dy-=(gy-gd*dy)/v*ds;const L=Math.hypot(dx,dy);dx/=L;dy/=L;   // bend away from faster rock
+    let nx=x+dx*ds,ny=y+dy*ds;const nr=Math.hypot(nx,ny);
+    if(nr>=R){const f=hitFrac(x,y,dx,dy,R,ds);x+=dx*ds*f;y+=dy*ds*f;t+=ds*f/v;pts.push(x,y,t);end='surface';break}
+    const nl=layerOf(nr);
+    if(nl===lay){x=nx;y=ny;t+=ds/v;pts.push(x,y,t);continue}
+    // crossing a boundary: move to it, then refract (or reflect) with Snell's law
+    const rb=BOUND[Math.min(lay,nl)],f=hitFrac(x,y,dx,dy,rb,ds);x+=dx*ds*f;y+=dy*ds*f;t+=ds*f/v;pts.push(x,y,t);
+    const v1=vel(rb,lay,type),v2=vel(rb,nl,type);
+    if(v2<=0){end='blocked';break}
+    let n1=x/rb,n2=y/rb;if(n1*dx+n2*dy>0){n1=-n1;n2=-n2}
+    const c1=-(n1*dx+n2*dy),eta=v2/v1,k=1-eta*eta*(1-c1*c1);
+    if(k<0){end='reflected';break}                      // the wave would bounce back: reflected waves aren't shown
+    else{const c2=Math.sqrt(k);dx=eta*dx+(eta*c1-c2)*n1;dy=eta*dy+(eta*c1-c2)*n2;lay=nl;if(nl===2)outer=true;if(nl===3)inner=true}
+    const L2=Math.hypot(dx,dy);dx/=L2;dy/=L2;x+=dx*.5;y+=dy*.5;
+  }
+  const land=end==='surface'?Math.abs(Math.atan2(x,y)*180/Math.PI):null;   // distance from the quake, 0°–180° (a ray may pass the far side)
+  return {pts:new Float32Array(pts),end,land,tLand:end==='surface'?t:null,outer,inner,weak:inner,a};
+}
+function hitFrac(x,y,dx,dy,rb,ds){ // fraction of this step at which the ray reaches radius rb
+  const A=ds*ds,B=2*ds*(x*dx+y*dy),C=x*x+y*y-rb*rb,D=Math.max(0,B*B-4*A*C);
+  const r1=(-B-Math.sqrt(D))/(2*A),r2=(-B+Math.sqrt(D))/(2*A);
+  return Math.min(1,Math.max(0,r1>=0&&r1<=1?r1:r2));
+}
+let RAYS={P:[],S:[]};
+const rkey=r=>r.end+(r.outer?'o':'')+(r.inner?'i':'');
+function computeRays(){
+  for(const type of ['P','S']){
+    let arr=[];for(let a=.25;a<90;a+=.5)arr.push(trace(a*Math.PI/180,type));
+    // add extra rays where neighbouring rays take different paths (for example one grazes past the core and the next enters it)
+    for(let it=0;it<7;it++){let changed=false;const out=[arr[0]];
+      for(let i=1;i<arr.length;i++){const a=arr[i-1],b=arr[i];if(rkey(a)!==rkey(b)&&b.a-a.a>1e-5){out.push(trace((a.a+b.a)/2,type));changed=true}out.push(b)}
+      arr=out;if(!changed)break}
+    // P waves that crossed the inner core are weak where they land inside the shadow zone (how Inge Lehmann found the inner core in 1936)
+    const pkp=arr.filter(r=>r.end==='surface'&&r.outer&&!r.inner).map(r=>r.land),minPKP=pkp.length?Math.min(...pkp):180;
+    arr.forEach(r=>r.weak=r.inner&&r.end==='surface'&&r.land<minPKP-1);
+    RAYS[type]=arr}
+  computeArrivals();
+}
+
+// ---------- arrivals at stations, shadow zones ----------
+const STATIONS=[20,40,60,80,100,120,140,160,180];
+let ARR={},COVER={};
+function arrivalAt(type,deg,kind){ // earliest arrival from two neighbouring rays that land on either side of deg
+  const rs=RAYS[type];let best=null;
+  for(let i=1;i<rs.length;i++){const a=rs[i-1],b=rs[i];if(a.end!=='surface'||b.end!=='surface')continue;
+    if(a.outer!==b.outer||a.inner!==b.inner||a.weak!==b.weak)continue;
+    if(kind==='strong'&&a.weak)continue;if(kind==='weak'&&!a.weak)continue;
+    const lo=Math.min(a.land,b.land),hi=Math.max(a.land,b.land);
+    if(deg<lo||deg>hi||hi-lo>40)continue;
+    const f=hi===lo?0:(deg-a.land)/(b.land-a.land),tt=a.tLand+(b.tLand-a.tLand)*f;if(best===null||tt<best)best=tt}
+  if(best===null&&deg>=179){rs.forEach(r=>{if(r.end==='surface'&&r.land>177&&(kind==='any'||(kind==='strong')!==r.weak)&&(best===null||r.tLand<best))best=r.tLand})}
+  return best;
+}
+function computeArrivals(){
+  ARR={};STATIONS.forEach(d=>{ARR[d]={P:arrivalAt('P',d,'strong'),Pw:arrivalAt('P',d,'weak'),S:arrivalAt('S',d,'any')}});
+  COVER={P:[],S:[]};for(let d=0;d<=180;d+=.5){COVER.P.push(arrivalAt('P',d,'strong')!==null);COVER.S.push(arrivalAt('S',d,'any')!==null)}
+}
+function gaps(cov){const out=[];let s=null;cov.forEach((c,i)=>{const d=i*.5;if(!c&&s===null&&d>5)s=d;if(c&&s!==null){out.push([s,d]);s=null}});if(s!==null)out.push([s,180]);return out.filter(g=>g[1]-g[0]>=3)}
+
+// ---------- state ----------
+let T=0,playing=false,speed=1,waves='B',showLayers=true,showRays=true,showShadow=false,locDeg=0;
+let TMAX=27*60;   // seconds shown (longer when the outer core is solid: S waves cross it slowly)
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- drawing ----------
+const cv=$('earth'),g=cv.getContext('2d');let SIDE=500,dpr=1,cx=0,cy=0,K=1;
+function size(){
+  const wrap=$('stagewrap'),W=wrap.clientWidth,top=wrap.getBoundingClientRect().top+scrollY;
+  let side=W;if(W>520)side=Math.min(W,Math.max(360,innerHeight-top-70));
+  SIDE=side;dpr=window.devicePixelRatio||1;cv.style.width=cv.style.height=side+'px';cv.width=cv.height=Math.round(side*dpr);
+  cx=cy=side/2;K=side*(side<520?.395:.43)/R;draw();   // leave room for the station labels on small screens
+}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function toScreen(x,y,mirror){ // source frame (quake at top) -> screen, rotated to the chosen location
+  if(mirror)x=-x;const p=locDeg*Math.PI/180,c=Math.cos(p),s=Math.sin(p);
+  return [cx+K*(x*c+y*s),cy-K*(-x*s+y*c)];
+}
+function draw(){
+  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,SIDE,SIDE);
+  // Earth
+  const rr=r=>r*K;
+  if(showLayers){
+    const grad=(r0,r1,c0,c1)=>{const gr=g.createRadialGradient(cx,cy,rr(r1),cx,cy,rr(r0));gr.addColorStop(0,css(c1));gr.addColorStop(1,css(c0));return gr};
+    disc(R,css('--crust'));disc(MOHO,grad(CMB,MOHO,'--mantle1','--mantle2'));
+    disc(CMB,grad(ICB,CMB,'--outer1','--outer2'));disc(ICB,grad(0,ICB,'--inner1','--inner2'));
+    g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1;[R,CMB,ICB].forEach(r=>{g.beginPath();g.arc(cx,cy,rr(r),0,6.283);g.stroke()});
+    // labels along the lower-left radius
+    g.font=`700 ${Math.max(11,SIDE/44)}px "Atkinson Hyperlegible",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(20,20,20,.78)';
+    const lab=(t,r)=>{const a=(locDeg+180+35)*Math.PI/180;g.fillText(t,cx+rr(r)*Math.sin(a),cy-rr(r)*Math.cos(a))};
+    lab('Inner core',ICB*.45);lab('Outer core',(CMB+ICB)/2);lab('Mantle',(MOHO+CMB)/2);
+    // crust pointer
+    const a=(locDeg+180-35)*Math.PI/180,px=cx+rr(R)*Math.sin(a),py=cy-rr(R)*Math.cos(a);
+    g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=1.2;g.beginPath();g.moveTo(px,py);g.lineTo(px+Math.sin(a)*22,py-Math.cos(a)*22);g.stroke();
+    g.fillStyle='rgba(255,255,255,.92)';g.textAlign=Math.sin(a)<0?'right':'left';g.fillText('Crust',px+Math.sin(a)*26,py-Math.cos(a)*26);
+  }else{
+    const gr=g.createRadialGradient(cx-rr(R)*.3,cy-rr(R)*.3,rr(R)*.1,cx,cy,rr(R));gr.addColorStop(0,'#8a8f96');gr.addColorStop(1,'#4c5158');
+    disc(R,gr);g.fillStyle='rgba(255,255,255,.55)';g.font=`800 ${SIDE/6}px "Bricolage Grotesque",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('?',cx,cy);
+  }
+  // shadow zones on the surface
+  if(showShadow)drawShadows();
+  // waves
+  const want=waves==='B'?['P','S']:[waves];
+  want.forEach(type=>drawWaves(type));
+  // stations
+  drawStations();
+  // epicentre star
+  const [ex,ey]=toScreen(0,R,false);star(ex,ey,9,'#FFD400');
+}
+function disc(r,fill){g.beginPath();g.arc(cx,cy,r*K,0,6.283);g.fillStyle=fill;g.fill()}
+function star(x,y,r,c){g.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rad=i%2?r*.45:r;g.lineTo(x+rad*Math.cos(a),y+rad*Math.sin(a))}g.closePath();g.fillStyle=c;g.fill();g.strokeStyle='#5a4300';g.lineWidth=1.2;g.stroke()}
+function drawWaves(type){
+  const rs=RAYS[type],col=type==='P'?css('--p'):css('--s'),weakCol=css('--pweak');
+  const fronts=[[],[]];
+  for(const mirror of [false,true]){
+    rs.forEach((ray,idx)=>{
+      const p=ray.pts,c=ray.weak?weakCol:col;let i=0,lastX=null,lastY=null,done=true;
+      if(showRays&&idx%2===0){g.beginPath();g.strokeStyle=c;g.globalAlpha=ray.weak?.45:.5;g.lineWidth=1}
+      for(i=0;i<p.length;i+=3){
+        if(p[i+2]>T){done=false;break}
+        const [X,Y]=toScreen(p[i],p[i+1],mirror);
+        if(showRays&&idx%2===0){if(i===0)g.moveTo(X,Y);else g.lineTo(X,Y)}lastX=X;lastY=Y;
+      }
+      let fx=lastX,fy=lastY;
+      if(!done&&i>0){const t0=p[i-1],t1=p[i+2],f=(T-t0)/(t1-t0),[X,Y]=toScreen(p[i-3]+(p[i]-p[i-3])*f,p[i-2]+(p[i+1]-p[i-2])*f,mirror);
+        if(showRays&&idx%2===0)g.lineTo(X,Y);fx=X;fy=Y}
+      if(showRays&&idx%2===0){g.stroke();g.globalAlpha=1}
+      // front point: still travelling (or just arrived in the last 40 s)
+      const active=!done||(ray.end==='surface'&&T-ray.tLand<40)||(ray.end==='blocked'&&T-p[p.length-1]<40);
+      fronts[mirror?1:0].push(active&&fx!==null?[fx,fy,ray]:null);
+    });
+  }
+  // wavefront: join neighbouring rays' fronts
+  g.lineWidth=3;g.lineCap='round';
+  fronts.forEach(fr=>{for(let k=1;k<fr.length;k++){const a=fr[k-1],b=fr[k];if(!a||!b)continue;if(a[2].outer!==b[2].outer||a[2].inner!==b[2].inner)continue;
+    if(Math.hypot(a[0]-b[0],a[1]-b[1])>SIDE*.06)continue;g.strokeStyle=a[2].weak?weakCol:col;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}});
+  // blocked S waves: mark where they stop at the outer core
+  if(type==='S'&&!coreSolid){g.fillStyle=col;for(const mirror of [false,true])rs.forEach(r=>{if(r.end!=='blocked')return;const p=r.pts,n=p.length;if(p[n-1]>T)return;const [X,Y]=toScreen(p[n-3],p[n-2],mirror);g.beginPath();g.arc(X,Y,1.6,0,6.283);g.fill()})}
+}
+function drawStations(){
+  const sz=Math.max(6,SIDE/70);
+  STATIONS.forEach(d=>{[d,-d].forEach(dd=>{if(dd===-180)return;
+    const a=dd*Math.PI/180,[X,Y]=toScreen(R*1.035*Math.sin(a),R*1.035*Math.cos(a),false),ang=Math.atan2(X-cx,cy-Y);
+    const A=ARR[d],gotP=(waves!=='S')&&((A.P!==null&&A.P<=T)||(A.Pw!==null&&A.Pw<=T)),gotS=(waves!=='P')&&A.S!==null&&A.S<=T;
+    g.save();g.translate(X,Y);g.rotate(ang);g.beginPath();g.moveTo(-sz*.6,-sz*.5);g.lineTo(sz*.6,-sz*.5);g.lineTo(0,sz*.6);g.closePath();
+    g.fillStyle=gotP&&gotS?'#8E55D8':gotP?css('--p'):gotS?css('--s'):'#C4CCD6';g.fill();g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=1;g.stroke();g.restore();
+    if(dd>0){const [lx,ly]=toScreen(R*1.1*Math.sin(a),R*1.1*Math.cos(a),false);g.fillStyle=css('--muted');g.font=`600 ${Math.max(9,SIDE/62)}px "JetBrains Mono",monospace`;g.textAlign='center';g.textBaseline='middle';g.fillText(d+'°',lx,ly)}
+  })});
+}
+function drawShadows(){
+  const zones=[];const want=waves==='B'?['P','S']:[waves];
+  want.forEach(type=>gaps(COVER[type]).forEach(([a,b])=>zones.push([type,a,b])));
+  zones.forEach(([type,a,b])=>{const col=type==='P'?css('--p'):css('--s'),off=type==='P'?1.065:1.085;
+    [1,-1].forEach(sg=>{g.beginPath();g.lineWidth=SIDE/90;g.strokeStyle=col;g.globalAlpha=.85;g.setLineDash([6,4]);
+      const base=(locDeg-90)*Math.PI/180;const a0=base+sg*a*Math.PI/180,a1=base+sg*b*Math.PI/180;
+      g.arc(cx,cy,R*K*off,Math.min(a0,a1),Math.max(a0,a1));g.stroke();g.setLineDash([]);g.globalAlpha=1})});
+}
+
+// ---------- side panel ----------
+const mmss=s=>{s=Math.round(s);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
+function renderTable(){
+  $('stBody').innerHTML=STATIONS.map(d=>{const A=ARR[d];
+    let p='<td class="none">—</td>';
+    if(waves!=='S'){if(A.P!==null&&A.P<=T)p=`<td class="pv">${mmss(A.P)}</td>`;else if(A.Pw!==null&&A.Pw<=T)p=`<td class="pw">${mmss(A.Pw)} weak</td>`;else if(T>=TMAX||(A.P===null&&A.Pw===null&&T>=TMAX*.95))p='<td class="none">none</td>'}
+    else p='<td class="none">(off)</td>';
+    let s='<td class="none">—</td>';
+    if(waves!=='P'){if(A.S!==null&&A.S<=T)s=`<td class="sv">${mmss(A.S)}</td>`;else if(T>=TMAX)s='<td class="none">none</td>'}
+    else s='<td class="none">(off)</td>';
+    return `<tr><td>${d}°</td>${p}${s}</tr>`}).join('');
+}
+const tg=$('ttg'),tgc=tg.getContext('2d');
+function renderGraph(){
+  const W=tg.width,H=tg.height,L=64,B=H-34,Tp=12,Rr=W-12,x=d=>L+(Rr-L)*d/180,y=t=>B-(B-Tp)*t/(TMAX);
+  tgc.clearRect(0,0,W,H);tgc.font='600 18px "JetBrains Mono",monospace';tgc.fillStyle=css('--muted');tgc.strokeStyle=css('--line');tgc.lineWidth=1.5;
+  tgc.beginPath();tgc.moveTo(L,Tp);tgc.lineTo(L,B);tgc.lineTo(Rr,B);tgc.stroke();
+  tgc.textAlign='center';tgc.textBaseline='top';[0,45,90,135,180].forEach(d=>tgc.fillText(d+'°',x(d),B+6));
+  tgc.textAlign='right';tgc.textBaseline='middle';for(let m=0;m*60<=TMAX;m+=TMAX>1800?20:10)tgc.fillText(m+'',L-8,y(m*60));
+  tgc.save();tgc.translate(12,(Tp+B)/2);tgc.rotate(-Math.PI/2);tgc.textAlign='center';tgc.fillText('minutes',0,0);tgc.restore();
+  const want=waves==='B'?['P','S']:[waves];
+  want.forEach(type=>RAYS[type].forEach(r=>{if(r.end!=='surface'||r.tLand>T||r.land<1)return;tgc.fillStyle=type==='S'?css('--s'):r.weak?css('--pweak'):css('--p');tgc.beginPath();tgc.arc(x(r.land),y(r.tLand),3.2,0,6.283);tgc.fill()}));
+  // shadow text once the waves are done
+  if(T>=TMAX){const parts=[];
+    if(waves!=='S'){const gp=gaps(COVER.P);parts.push(gp.length?`<b>P-wave shadow zone:</b> no strong P waves from about ${gp.map(([a,b])=>`${Math.round(a)}° to ${Math.round(b)}°`).join(' and ')}.`:'<b>P waves</b> reached every station.')}
+    if(waves!=='P'){const gs=gaps(COVER.S);parts.push(!gs.length?'<b>S waves</b> reached every station: there is no S-wave shadow zone.':
+      gs.length===1&&gs[0][1]>=179?`<b>S-wave shadow zone:</b> no S waves beyond about ${Math.round(gs[0][0])}°.`:
+      `<b>S-wave shadow zone:</b> no S waves from about ${gs.map(([a,b])=>`${Math.round(a)}° to ${Math.round(b)}°`).join(' and ')}.`)}
+    $('shadowTxt').innerHTML=parts.join(' ')}else $('shadowTxt').textContent='Press Play and let the waves finish to see where the shadow zones are.';
+}
+function renderAll(){draw();renderTable();renderGraph();$('clock').textContent=mmss(Math.min(T,TMAX))}
+
+// ---------- animation ----------
+let last=0,raf=0;
+function frame(ts){if(!playing)return;const dt=last?Math.min(.1,(ts-last)/1000):0;last=ts;T=Math.min(TMAX,T+dt*60*speed);renderAll();
+  if(T>=TMAX){setPlaying(false);say('All waves have arrived.')}else raf=requestAnimationFrame(frame)}
+function setPlaying(p){playing=p;$('play').textContent=p?'❚❚ Pause':'▶ Play';if(p){if(T>=TMAX)T=0;last=0;raf=requestAnimationFrame(frame)}else cancelAnimationFrame(raf)}
+$('play').onclick=()=>setPlaying(!playing);
+$('step').onclick=()=>{setPlaying(false);T=Math.min(TMAX,T+60);renderAll()};
+$('reset').onclick=()=>{setPlaying(false);T=0;renderAll()};
+$('speed').onchange=e=>speed=+e.target.value;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)setPlaying(false)});
+
+// ---------- conditions ----------
+function seg(id,attr,val){document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]===val))}
+$('waveSeg').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;waves=b.dataset.w;seg('waveSeg','w',waves);renderAll();describe()};
+$('coreSeg').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;coreSolid=b.dataset.c==='solid';seg('coreSeg','c',b.dataset.c);
+  $('coreWhy').textContent=coreSolid?'What if the outer core were solid? Then S waves could pass through it. Compare the S-wave data with the real Earth.':'The real outer core is liquid iron and nickel. S waves can\'t travel through liquid.';
+  TMAX=(coreSolid?55:27)*60;computeRays();T=0;setPlaying(false);renderAll();describe();say(coreSolid?'Outer core set to solid. Press Play.':'Outer core set to liquid. Press Play.')};
+$('showLayers').onchange=e=>{showLayers=e.target.checked;draw();describe()};
+$('showRays').onchange=e=>{showRays=e.target.checked;draw()};
+$('showShadow').onchange=e=>{showShadow=e.target.checked;draw()};
+$('loc').oninput=e=>{locDeg=+e.target.value;e.target.setAttribute('aria-valuetext',locDeg===0?'Top of the Earth':`${Math.abs(locDeg)} degrees ${locDeg>0?'clockwise':'counterclockwise'} from the top`);draw()};
+function describe(){cv.setAttribute('aria-label',`Cross-section of Earth${showLayers?' showing the crust, mantle, liquid outer core and solid inner core':' with its layers hidden'}. Earthquake at the surface; ${waves==='B'?'P and S':waves} waves.${coreSolid?' The outer core is set to solid.':''}`)}
+function say(t){const a=$('announce');a.textContent='';setTimeout(()=>a.textContent=t,40)}
+
+// ---------- pointing at the Earth ----------
+cv.addEventListener('pointermove',e=>{const rc=cv.getBoundingClientRect(),px=e.clientX-rc.left-cx,py=cy-(e.clientY-rc.top),r=Math.hypot(px,py)/K;
+  if(r>R){$('status').innerHTML='<span>Point at Earth to see what is inside.</span>';return}
+  if(!showLayers){$('status').innerHTML=`<span>Depth <b>${Math.round(R-r).toLocaleString('en-US')} km</b></span><span>Layers hidden: use the wave data to figure out what is here.</span>`;return}
+  const lay=layerOf(r),L=LAYERS[lay],vp=vel(r,lay,'P'),vs=vel(r,lay,'S');
+  $('status').innerHTML=`<span><b>${L.name}</b> (${L.state})</span><span>Depth <b>${Math.round(R-r).toLocaleString('en-US')} km</b></span><span>P wave <b>${vp.toFixed(1)} km/s</b></span><span>S wave <b>${vs>0?vs.toFixed(1)+' km/s':'can’t travel here'}</b></span>`});
+cv.addEventListener('pointerleave',()=>$('status').innerHTML='<span>Point at Earth to see what is inside.</span>');
+cv.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();setPlaying(!playing)}});
+
+// ---------- start ----------
+computeRays();
+let rq=0;new ResizeObserver(()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(size)}).observe($('stagewrap'));
+window.addEventListener('resize',()=>requestAnimationFrame(size));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',renderAll);
+describe();size();renderAll();
+})();
+</script>
+</body>
+</html>
